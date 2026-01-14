@@ -1,29 +1,24 @@
 from .helpers import get_prefix
 
 
-def needs_to_use_change(price):
+def needs_to_use_change(price: int) -> bool:
+    """Check if the price requires change (not divisible by 100)."""
     min_bill = 100
-    if price % min_bill == 0:
-        return False
-    else:
-        return True
+    return price % min_bill != 0
 
 
-def contains_4(price):
-    if "4" in str(price):
-        return True
-    else:
-        return False
+def contains_4(price: int) -> bool:
+    """Check if the price contains the digit 4 (unlucky in Chinese)."""
+    return "4" in str(price)
 
 
-def contains_8(price):
-    if "8" in str(price):
-        return True
-    else:
-        return False
+def contains_8(price: int) -> bool:
+    """Check if the price contains the digit 8 (lucky in Chinese)."""
+    return "8" in str(price)
 
 
-def prefix_is_odd(price, not_odd=[1]):
+def prefix_is_odd(price: int, not_odd: list[int] = [1]) -> bool:
+    """Check if the price prefix is an odd number (excluding those in not_odd)."""
     prefix = get_prefix(price)
     if int(prefix) % 2 == 0:
         return False
@@ -32,17 +27,13 @@ def prefix_is_odd(price, not_odd=[1]):
     return True
 
 
-def prefix_is_too_long(price, max_prefix_len=2):
+def prefix_is_too_long(price: int, max_prefix_len: int = 2) -> bool:
+    """Check if the price prefix exceeds the maximum allowed length."""
     prefix = get_prefix(price)
-    if len(prefix) > max_prefix_len:
-        return True
-    else:
-        return False
+    return len(prefix) > max_prefix_len
 
 
-def prefix_starts_with_big_odd(price, big_odd=[5, 7, 9]):
+def prefix_starts_with_big_odd(price: int, big_odd: list[int] = [5, 7, 9]) -> bool:
+    """Check if the price prefix starts with a 'big odd' number (5, 7, or 9)."""
     prefix = get_prefix(price)
-    if prefix.startswith(tuple(str(odd) for odd in big_odd)):
-        return True
-    else:
-        return False
+    return prefix.startswith(tuple(str(odd) for odd in big_odd))

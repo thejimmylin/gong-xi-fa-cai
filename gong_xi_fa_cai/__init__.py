@@ -1,5 +1,11 @@
 from . import bad_signs
 from .helpers import get_nearest_number
+from .lucky_amounts import (
+    get_lucky_amounts,
+    get_lucky_amounts_in_range,
+    get_lucky_meaning,
+    is_lucky_amount,
+)
 
 
 class ReasonNotFound(Exception):
@@ -7,17 +13,17 @@ class ReasonNotFound(Exception):
 
 
 def get_why_bad(
-    price,
-    allow_needs_to_use_change=False,
-    allow_contains_4=False,
-    allow_contains_8=False,
-    allow_prefix_is_odd=False,
-    not_odd=[1],
-    allow_prefix_is_too_long=False,
-    max_prefix_len=2,
-    allow_prefix_starts_with_big_odd=False,
-    big_odd=[5, 7, 9],
-):
+    price: int,
+    allow_needs_to_use_change: bool = False,
+    allow_contains_4: bool = False,
+    allow_contains_8: bool = True,  # 8 is lucky (sounds like "prosperity" in Chinese)
+    allow_prefix_is_odd: bool = False,
+    not_odd: list[int] = [1],
+    allow_prefix_is_too_long: bool = False,
+    max_prefix_len: int = 2,
+    allow_prefix_starts_with_big_odd: bool = False,
+    big_odd: list[int] = [5, 7, 9],
+) -> str:
     """Return a reason why the price is a bad red envelope price.
 
     If there is no reason to be found, raise `ReasonNotFound`.
@@ -58,7 +64,7 @@ def get_why_bad(
     raise ReasonNotFound
 
 
-def is_good(price, **kwargs):
+def is_good(price: int, **kwargs) -> bool:
     """Return whether the price is a good red envelope price.
 
     >>> is_good(1000)
@@ -81,19 +87,19 @@ def is_good(price, **kwargs):
     return False
 
 
-def get_good_prices(max_price, min_price=1, **kwargs):
+def get_good_prices(max_price: int, min_price: int = 1, **kwargs) -> list[int]:
     """Return a list of good red envelope prices.
 
     >>> get_good_prices(max_price=6000)
-    [100, 200, 600, 1000, 1200, 1600, 2000, 2200, 2600, 3200, 3600, 6000]
+    [100, 200, 600, 800, 1000, 1200, 1600, 1800, 2000, 2200, 2600, 2800, 3200, 3600, 3800, 6000]
     >>> get_good_prices(min_price=3000, max_price=6000)
-    [3200, 3600, 6000]
+    [3200, 3600, 3800, 6000]
     >>> get_good_prices(min_price=3000, max_price=6000, not_odd=[1, 3])
-    [3000, 3200, 3600, 6000]
+    [3000, 3200, 3600, 3800, 6000]
     >>> get_good_prices(min_price=10000, max_price=15000)
     [10000, 12000]
     >>> get_good_prices(min_price=10000, max_price=15000, max_prefix_len=3)
-    [10000, 10200, 10600, 11200, 11600, 12000, 12200, 12600, 13200, 13600]
+    [10000, 10200, 10600, 10800, 11200, 11600, 11800, 12000, 12200, 12600, 12800, 13200, 13600, 13800]
     """
     good_prices = []
     for price in range(min_price, max_price + 1):
@@ -102,18 +108,25 @@ def get_good_prices(max_price, min_price=1, **kwargs):
     return good_prices
 
 
-def get_red_envelope(budget, max_error=0.1, **kwargs):
+class NoGoodPricesFound(Exception):
+    """Raised when no good prices are found within the given constraints."""
+    pass
+
+
+def get_red_envelope(budget: int, max_error: float = 0.1, **kwargs) -> int:
     """Return a good red envelope price within your budget.
 
     This is just a shortcut using `get_good_prices` and `get_nearest_number`
     to calculate what is your best choice.
 
+    Raises `NoGoodPricesFound` if no valid amounts exist within the range.
+
     >>> get_red_envelope(budget=3000)
-    3200
+    2800
     >>> get_red_envelope(budget=3000, not_odd=[1, 3])
     3000
     >>> get_red_envelope(budget=5000)
-    3600
+    3800
     >>> get_red_envelope(budget=5000, max_error=0.2)
     6000
     >>> get_red_envelope(budget=66666)
@@ -123,5 +136,10 @@ def get_red_envelope(budget, max_error=0.1, **kwargs):
     """
     max_price = round(budget * (1 + max_error))
     good_prices = get_good_prices(max_price=max_price, **kwargs)
+    if not good_prices:
+        raise NoGoodPricesFound(
+            f"No good prices found for budget {budget} with max_error {max_error}. "
+            "Try increasing max_error or relaxing constraints."
+        )
     red_envelope = get_nearest_number(good_prices, budget)
     return red_envelope
